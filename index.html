@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recycle 360</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #1a1a2e;
+  color: #e0e0e8;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.main-layout {
+  display: flex;
+  gap: 20px;
+  align-items: stretch;
+  justify-content: center;
+}
+
+.savings-panel {
+  width: 240px;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(46, 204, 113, 0.12);
+  border-top: 2px solid rgba(46, 204, 113, 0.4);
+  border-radius: 16px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+}
+.savings-panel .sp-title {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #2ecc71;
+  text-align: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(46, 204, 113, 0.12);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.savings-panel .sp-subtitle {
+  font-size: 0.6rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.savings-card {
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid rgba(148, 163, 184, 0.06);
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+  margin-bottom: 10px;
+  transition: background 0.2s;
+}
+.savings-card:hover { background: rgba(30, 41, 59, 0.8); }
+.savings-card .sc-icon { font-size: 1.3rem; margin-bottom: 4px; }
+.savings-card .sc-value {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #2ecc71;
+  margin-bottom: 2px;
+}
+.savings-card .sc-value.red { color: #e94560; }
+.savings-card .sc-label {
+  font-size: 0.6rem;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+.savings-card .sc-sub {
+  font-size: 0.7rem;
+  color: #94a3b8;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+.savings-divider {
+  height: 1px;
+  background: rgba(148, 163, 184, 0.08);
+  margin: 6px 0 12px;
+}
+.savings-fact {
+  font-size: 0.72rem;
+  color: #94a3b8;
+  line-height: 1.5;
+  text-align: center;
+  padding: 8px;
+  background: rgba(46, 204, 113, 0.05);
+  border-radius: 8px;
+  border: 1px solid rgba(46, 204, 113, 0.08);
+  margin-top: auto;
+}
+
+.title { font-size: 1.6rem; font-weight: 700; color: #fff; margin-bottom: 2px; }
+.tagline { color: #888; font-size: 0.85rem; margin-bottom: 24px; }
+
+.cam-wrap {
+  position: relative;
+  width: 800px; height: 600px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2px solid rgba(233, 69, 96, 0.15);
+  box-shadow: 0 0 60px rgba(233, 69, 96, 0.05), 0 20px 40px rgba(0,0,0,0.4);
+}
+video { width: 800px; height: 600px; transform: scaleX(-1); display: block; background: #000; }
+
+.status-pill {
+  position: absolute; top: 14px; left: 14px; z-index: 5;
+  padding: 5px 14px; border-radius: 20px; font-size: 0.75rem; font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+.status-ready { background: rgba(46, 204, 113, 0.15); color: #2ecc71; border: 1px solid rgba(46, 204, 113, 0.3); }
+.status-scan { background: rgba(241, 196, 15, 0.15); color: #f1c40f; border: 1px solid rgba(241, 196, 15, 0.3); animation: blink 1s infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.5} }
+
+.scan-btn {
+  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 5;
+  padding: 12px 32px; border: none; border-radius: 28px;
+  font-size: 0.9rem; font-weight: 700; cursor: pointer;
+  background: #e94560; color: #fff; letter-spacing: 0.3px;
+  box-shadow: 0 4px 20px rgba(233, 69, 96, 0.35);
+  transition: all 0.2s;
+}
+.scan-btn:hover { box-shadow: 0 6px 28px rgba(233, 69, 96, 0.5); transform: translateX(-50%) translateY(-1px); }
+.scan-btn:disabled { background: #333; color: #666; box-shadow: none; cursor: not-allowed; transform: translateX(-50%); }
+
+.overlay {
+  position: absolute; inset: 0; z-index: 8;
+  background: rgba(15, 15, 30, 0.96);
+  display: none; flex-direction: column;
+  padding: 0; overflow-y: auto;
+  animation: slideUp 0.3s ease;
+}
+.overlay.show { display: flex; }
+@keyframes slideUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+.overlay::after {
+  content: ''; position: sticky; bottom: 0; left: 0; right: 0;
+  height: 40px; pointer-events: none; flex-shrink: 0;
+  background: linear-gradient(transparent, rgba(15,15,30,0.95));
+}
+
+.ov-inner { padding: 24px 28px 20px; max-width: 650px; margin: 0 auto; width: 100%; }
+
+.close-btn {
+  position: sticky; top: 0; z-index: 10; align-self: flex-end;
+  background: rgba(22,33,62,0.9); border: 1px solid rgba(233,69,96,0.3);
+  color: #e94560; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+  padding: 8px 18px; border-radius: 20px; margin: 12px 16px 0 auto;
+  backdrop-filter: blur(8px); transition: all 0.2s;
+  display: flex; align-items: center; gap: 6px;
+}
+.close-btn:hover { background: rgba(233,69,96,0.15); }
+
+.snap-wrap {
+  float: right; margin: 0 0 12px 16px;
+  width: 140px; height: 105px; border-radius: 12px; overflow: visible;
+  border: 2px solid rgba(233,69,96,0.2); position: relative;
+}
+.snap-wrap img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; }
+.snap-label {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: rgba(0,0,0,0.7); font-size: 0.55rem; text-align: center;
+  padding: 2px 0; color: #aaa; text-transform: uppercase; letter-spacing: 0.5px;
+}
+
+.obj-row { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; flex-wrap: wrap; }
+.obj-name { font-size: 1.5rem; font-weight: 700; color: #fff; }
+.bin-pill { padding: 4px 14px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.bin-yes { background: rgba(46,204,113,0.2); color: #2ecc71; border: 1px solid rgba(46,204,113,0.3); }
+.bin-no { background: rgba(233,69,96,0.2); color: #e94560; border: 1px solid rgba(233,69,96,0.3); }
+.bin-partial { background: rgba(241,196,15,0.2); color: #f1c40f; border: 1px solid rgba(241,196,15,0.3); }
+.bin-unknown { background: rgba(100,100,100,0.2); color: #888; border: 1px solid rgba(100,100,100,0.3); }
+
+.material { font-size: 0.82rem; color: #bbb; margin-bottom: 2px; }
+.recyclable { font-size: 0.85rem; margin-bottom: 6px; font-weight: 600; }
+.bin-detail { font-size: 0.85rem; color: #5dade2; margin-bottom: 16px; font-weight: 600; }
+
+.action-cards { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.action-card {
+  flex: 1; min-width: 140px; border-radius: 10px; padding: 12px;
+  display: none;
+}
+.action-card.visible { display: block; }
+.action-card .ac-label { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+.action-card .ac-text { font-size: 0.82rem; line-height: 1.5; color: #ccc; }
+.ac-prep { background: rgba(15,52,96,0.3); border: 1px solid rgba(52,152,219,0.12); }
+.ac-prep .ac-label { color: #5dade2; }
+.ac-where { background: rgba(46,204,113,0.06); border: 1px solid rgba(46,204,113,0.12); }
+.ac-where .ac-label { color: #2ecc71; }
+.ac-alt { background: rgba(243,156,18,0.06); border: 1px solid rgba(243,156,18,0.12); }
+.ac-alt .ac-label { color: #f39c12; }
+
+.carbon-row { display: flex; gap: 10px; margin-bottom: 10px; }
+.carbon-card {
+  flex: 1; border-radius: 10px; padding: 14px 12px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.carbon-emit { background: rgba(233,69,96,0.08); border: 1px solid rgba(233,69,96,0.15); }
+.carbon-save { background: rgba(46,204,113,0.08); border: 1px solid rgba(46,204,113,0.15); }
+.carbon-icon { font-size: 1.4rem; }
+.carbon-val { font-size: 1.3rem; font-weight: 800; color: #fff; }
+.carbon-emit .carbon-val { color: #e94560; }
+.carbon-save .carbon-val { color: #2ecc71; }
+.carbon-label { font-size: 0.6rem; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+.carbon-detail { font-size: 0.78rem; color: #aab; line-height: 1.5; background: rgba(46,204,113,0.06); border: 1px solid rgba(46,204,113,0.1); border-radius: 8px; padding: 8px 10px; margin-bottom: 14px; }
+
+.section-label { font-size: 0.6rem; color: #666; text-transform: uppercase; letter-spacing: 1px; margin: 8px 0; }
+
+.tips { list-style: none; padding: 0; margin: 0 0 14px; }
+.tips li {
+  padding: 8px 0; font-size: 0.88rem; line-height: 1.5; color: #ccc;
+  display: flex; align-items: flex-start; gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.tips li:last-child { border-bottom: none; }
+.tip-num {
+  width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+  background: rgba(233,69,96,0.15); color: #e94560; font-size: 0.65rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+.impact {
+  background: rgba(15,52,96,0.3); border: 1px solid rgba(52,152,219,0.15);
+  padding: 12px 14px; border-radius: 10px; margin-bottom: 14px;
+}
+.impact-label { font-size: 0.6rem; color: #5dade2; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+.impact-text { font-size: 0.82rem; line-height: 1.5; color: #aab; }
+
+.reward {
+  background: rgba(46,204,113,0.08); border: 1px solid rgba(46,204,113,0.15);
+  padding: 12px 14px; border-radius: 10px; margin-bottom: 14px;
+}
+.reward-label { font-size: 0.6rem; color: #2ecc71; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+.reward-text { font-size: 0.85rem; line-height: 1.5; color: #d0e8d8; }
+
+.bottom-actions { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+.btn-rescan {
+  width: 44px; height: 44px; border-radius: 50%; border: none; flex-shrink: 0;
+  background: #e94560; color: #fff; font-size: 1.2rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(233,69,96,0.35); transition: all 0.2s;
+}
+.btn-rescan:hover { box-shadow: 0 6px 24px rgba(233,69,96,0.5); transform: translateY(-1px); }
+.btn-search {
+  flex: 1; display: flex; align-items: center; gap: 8px;
+  padding: 11px 16px; border-radius: 24px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+  color: #bbb; font-size: 0.82rem; text-decoration: none; transition: all 0.2s;
+}
+.btn-search:hover { background: rgba(255,255,255,0.12); color: #fff; }
+
+.scan-anim {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  display: none;
+}
+.scan-anim.active { display: block; }
+.scan-line {
+  position: absolute; left: 5%; right: 5%; height: 2px;
+  background: linear-gradient(90deg, transparent, #00f0ff, #00f0ff, transparent);
+  box-shadow: 0 0 15px #00f0ff, 0 0 30px rgba(0,240,255,0.3);
+  animation: scanMove 1.8s ease-in-out infinite;
+}
+@keyframes scanMove { 0%{top:10%} 50%{top:85%} 100%{top:10%} }
+.scan-text {
+  position: absolute; bottom: 18%; left: 50%; transform: translateX(-50%);
+  font-size: 0.75rem; color: #00f0ff; font-weight: 600; letter-spacing: 1px;
+  text-transform: uppercase; text-shadow: 0 0 10px rgba(0,240,255,0.5);
+  animation: blink 1s infinite;
+}
+
+@media (max-width: 900px) {
+  .main-layout { flex-direction: column-reverse; align-items: center; }
+  .savings-panel { width: 100%; max-width: 800px; }
+  .cam-wrap { width: 100%; max-width: 800px; height: auto; aspect-ratio: 4/3; }
+  video { width: 100%; height: 100%; object-fit: cover; }
+}
+</style>
+</head>
+<body>
+<div class="title">♻️ Recycle 360</div>
+<p class="tagline">Scan any object. Learn how to recycle it properly.</p>
+
+<div class="main-layout">
+<div class="cam-wrap">
+  <video id="cam" autoplay playsinline muted></video>
+  <span id="status" class="status-pill status-ready">Initializing…</span>
+  <button class="scan-btn" id="scanBtn" onclick="scan()">🔍 Scan Object</button>
+
+  <div class="scan-anim" id="scanAnim">
+    <div class="scan-line"></div>
+    <div class="scan-text">Analyzing object…</div>
+  </div>
+
+  <div class="overlay" id="ov">
+    <button class="close-btn" onclick="hide()">✕ Back to camera</button>
+    <div class="ov-inner">
+      <div class="snap-wrap" id="snapWrap">
+        <img id="rSnap" alt="Scanned item" />
+        <div class="snap-label">Scanned</div>
+      </div>
+
+      <div class="obj-row">
+        <span class="obj-name" id="rObj"></span>
+        <span id="rBin"></span>
+      </div>
+      <div class="material" id="rMat"></div>
+      <div class="recyclable" id="rRecyclable"></div>
+      <div class="bin-detail" id="rBinDetail"></div>
+
+      <div class="section-label" id="cSecLabel" style="display:none">CARBON ESTIMATE</div>
+      <div class="carbon-section" id="carbonSection" style="display:none">
+        <div class="carbon-row">
+          <div class="carbon-card carbon-emit">
+            <div class="carbon-icon">🏭</div>
+            <div class="carbon-val" id="cFootprint">—</div>
+            <div class="carbon-label">estimated item mass</div>
+          </div>
+          <div class="carbon-card carbon-save">
+            <div class="carbon-icon">♻️</div>
+            <div class="carbon-val" id="cSaving">—</div>
+            <div class="carbon-label">saved by recycling</div>
+          </div>
+        </div>
+        <div class="carbon-detail" id="cDetail"></div>
+      </div>
+
+      <div class="action-cards">
+        <div class="action-card ac-prep" id="rPrepCard">
+          <div class="ac-label">🧹 How to Prep</div>
+          <div class="ac-text" id="rPrep"></div>
+        </div>
+        <div class="action-card ac-where" id="rWhereCard">
+          <div class="ac-label">📍 Local Tip</div>
+          <div class="ac-text" id="rWhere"></div>
+        </div>
+        <div class="action-card ac-alt" id="rAltCard">
+          <div class="ac-label">💡 Alternative Program</div>
+          <div class="ac-text" id="rAlt"></div>
+        </div>
+      </div>
+
+      <div class="impact" id="rImpWrap" style="display:none">
+        <div class="impact-label">🌍 Planet Impact</div>
+        <div class="impact-text" id="rImp"></div>
+      </div>
+
+      <div class="reward" id="rRewardWrap" style="display:none">
+        <div class="reward-label">🌱 Your Action</div>
+        <div class="reward-text" id="rReward"></div>
+      </div>
+
+      <div class="bottom-actions">
+        <button class="btn-rescan" onclick="hide();scan()" title="Scan again">📷</button>
+        <a class="btn-search" id="rRes" href="#" target="_blank" rel="noopener"><span>🔍</span><span id="rResTxt"></span></a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="savings-panel" id="savingsPanel">
+  <div class="sp-title">💰 Estimated Climate Value</div>
+  <div class="sp-subtitle">Per Item Recycled</div>
+  <div class="savings-card">
+    <div class="sc-icon">🏭</div>
+    <div class="sc-value red" id="spCo2">—</div>
+    <div class="sc-label">kg CO₂e potentially avoided</div>
+  </div>
+  <div class="savings-card">
+    <div class="sc-icon">💵</div>
+    <div class="sc-value" id="spMoney">—</div>
+    <div class="sc-label">Illustrative carbon value</div>
+    <div class="sc-sub" id="spMoneyNote">at ~$50/tonne CO₂e</div>
+  </div>
+  <div class="savings-divider"></div>
+  <div class="sp-subtitle">If Repeated</div>
+  <div class="savings-card">
+    <div class="sc-icon">�</div>
+    <div class="sc-value" id="sp1yr">—</div>
+    <div class="sc-label">Value for 100 items</div>
+    <div class="sc-sub" id="sp1yrNote">illustrative scenario</div>
+  </div>
+  <div class="savings-card">
+    <div class="sc-icon">♻️</div>
+    <div class="sc-value" id="sp10yr">—</div>
+    <div class="sc-label">Value for 1,000 items</div>
+    <div class="sc-sub" id="sp10yrNote">illustrative scenario</div>
+  </div>
+  <div class="savings-divider"></div>
+  <div class="savings-fact" id="spFact">
+    Estimates are educational—not certified or tradable carbon credits.
+  </div>
+</div>
+</div>
+
+<canvas id="cc" style="display:none"></canvas>
+
+<script>
+const API_URL = "/api/analyze";
+let scanning = false;
+let location_ = { country: "", city: "" };
+const cc = document.getElementById("cc"), cx = cc.getContext("2d");
+
+fetch("https://ipapi.co/json/")
+  .then(r => r.json())
+  .then(d => {
+    if (d.country_name) location_.country = d.country_name;
+    if (d.city) location_.city = d.city;
+    if (d.country) location_.countryCode = d.country;
+  })
+  .catch(() => {
+    fetch("https://ip-api.com/json/")
+      .then(r => r.json())
+      .then(d => {
+        if (d.country) location_.country = d.country;
+        if (d.city) location_.city = d.city;
+      })
+      .catch(() => {});
+  });
+
+async function startCamera(constraints) {
+  const stream = await navigator.mediaDevices.getUserMedia({ video: constraints });
+  document.getElementById("cam").srcObject = stream;
+}
+
+(async function () {
+  const statusEl = document.getElementById("status");
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    statusEl.textContent = "Camera API needs HTTPS";
+    return;
+  }
+  try {
+    try {
+      await startCamera({ width: { ideal: 800 }, height: { ideal: 600 }, facingMode: { ideal: "environment" } });
+    } catch (e1) {
+      console.warn("env cam failed, trying default", e1);
+      await startCamera({ width: { ideal: 800 }, height: { ideal: 600 } });
+    }
+    statusEl.textContent = "Ready";
+    statusEl.className = "status-pill status-ready";
+  } catch (e) {
+    console.error("getUserMedia failed", e);
+    statusEl.textContent = "Camera: " + (e.name || "blocked");
+  }
+})();
+
+async function scan() {
+  if (scanning) return;
+  hide();
+  scanning = true;
+  const scanBtn = document.getElementById("scanBtn");
+  const statusEl = document.getElementById("status");
+  scanBtn.disabled = true;
+  scanBtn.textContent = "Scanning…";
+  statusEl.textContent = "🔍 Analyzing…";
+  statusEl.className = "status-pill status-scan";
+  document.getElementById("scanAnim").classList.add("active");
+
+  const cam = document.getElementById("cam");
+  const w = cam.videoWidth || 800, h = cam.videoHeight || 600;
+  if (!w || !h) {
+    statusEl.textContent = "Camera not ready — wait + retry";
+    statusEl.className = "status-pill status-scan";
+    scanning = false;
+    scanBtn.disabled = false;
+    scanBtn.textContent = "🔍 Scan Object";
+    document.getElementById("scanAnim").classList.remove("active");
+    return;
+  }
+  cc.width = w; cc.height = h;
+  cx.drawImage(cam, 0, 0, w, h);
+  const dataUrl = cc.toDataURL("image/jpeg", 0.8);
+  document.getElementById("rSnap").src = dataUrl;
+
+  let elapsed = 0;
+  const tick = setInterval(() => {
+    elapsed += 1;
+    statusEl.textContent = "🔍 Analyzing… " + elapsed + "s";
+  }, 1000);
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ image: dataUrl, location: location_ })
+    });
+    const d = await res.json();
+    if (!res.ok || d.error) throw new Error(d.error || ("HTTP " + res.status));
+    renderResult(d);
+  } catch (e) {
+    console.error("scan failed", e);
+    statusEl.textContent = "Error: " + e.message;
+    statusEl.className = "status-pill status-scan";
+  } finally {
+    clearInterval(tick);
+    scanning = false;
+    scanBtn.disabled = false;
+    scanBtn.textContent = "🔍 Scan Object";
+    document.getElementById("scanAnim").classList.remove("active");
+  }
+}
+
+function renderResult(d) {
+  const statusEl = document.getElementById("status");
+  statusEl.textContent = "Ready";
+  statusEl.className = "status-pill status-ready";
+
+  const item = d.item || "Unknown";
+  const recyclable = (d.recyclable || "").toLowerCase();
+  const isYes = recyclable.startsWith("yes");
+  const isNo = recyclable.startsWith("no");
+  const isPartial = recyclable.startsWith("partial");
+
+  let pillClass = "bin-unknown";
+  let pillLabel = d.binLabel || "Unknown";
+  if (isYes) pillClass = "bin-yes";
+  else if (isNo) pillClass = "bin-no";
+  else if (isPartial) pillClass = "bin-partial";
+
+  document.getElementById("rObj").textContent = item;
+  const bin = document.getElementById("rBin");
+  bin.textContent = "";
+  const pill = document.createElement("span");
+  pill.className = "bin-pill " + pillClass;
+  pill.textContent = pillLabel;
+  bin.appendChild(pill);
+
+  const matText = [d.subMaterial, d.material].filter(Boolean).join(" · ");
+  document.getElementById("rMat").textContent = matText ? "Made of: " + matText : "";
+
+  const rv = document.getElementById("rRecyclable");
+  if (d.recyclable) {
+    rv.style.color = isYes ? "#2ecc71" : isNo ? "#e94560" : "#f1c40f";
+    rv.textContent = (isYes ? "✅ " : isNo ? "❌ " : "⚠️ ") + "Recyclable: " + d.recyclable;
+  } else { rv.textContent = ""; }
+
+  const binDetail = document.getElementById("rBinDetail");
+  if (d.binInstruction) {
+    binDetail.textContent = "🗑️ " + d.binInstruction;
+  } else { binDetail.textContent = ""; }
+
+  // Action cards
+  setCard("rPrep", Array.isArray(d.preparation) ? d.preparation.join(". ") : (d.preparation || ""));
+  setCard("rWhere", d.localTip || "");
+  let altText = d.alternativeProgram || "";
+  if (d.alternativeProgramUrl && altText) {
+    altText = altText + " — " + d.alternativeProgramUrl;
+  }
+  setCard("rAlt", altText);
+
+  // Carbon
+  const cSec = document.getElementById("carbonSection");
+  const cLabel = document.getElementById("cSecLabel");
+  const footprint = d.carbonFootprintItem || "";
+  const saved = d.carbonSavedRecycling;
+  const unit = d.carbonUnit || "kg CO₂";
+  if (footprint || saved) {
+    document.getElementById("cFootprint").textContent = footprint || "—";
+    if (saved !== undefined && saved !== null && saved !== "") {
+      document.getElementById("cSaving").textContent = saved + " " + unit;
+    } else {
+      document.getElementById("cSaving").textContent = "—";
+    }
+    const detailEl = document.getElementById("cDetail");
+    const caveats = Array.isArray(d.caveats) ? d.caveats.filter(Boolean) : [];
+    const details = [d.carbonContext, caveats.length ? "Check: " + caveats.join(" ") : ""].filter(Boolean);
+    if (details.length) {
+      detailEl.textContent = "💡 " + details.join(" ");
+      detailEl.style.display = "";
+    } else { detailEl.style.display = "none"; }
+    cSec.style.display = "block";
+    cLabel.style.display = "block";
+  } else {
+    cSec.style.display = "none";
+    cLabel.style.display = "none";
+  }
+
+  // Planet impact
+  const impWrap = document.getElementById("rImpWrap");
+  if (d.planetImpact) {
+    document.getElementById("rImp").textContent = d.planetImpact;
+    impWrap.style.display = "block";
+  } else { impWrap.style.display = "none"; }
+
+  // Reward
+  const rewardWrap = document.getElementById("rRewardWrap");
+  if (d.reward) {
+    document.getElementById("rReward").textContent = d.reward;
+    rewardWrap.style.display = "block";
+  } else { rewardWrap.style.display = "none"; }
+
+  // Search link
+  const re = document.getElementById("rRes"), reTxt = document.getElementById("rResTxt");
+  let q = "recycle " + item;
+  if (location_.city) q += " in " + location_.city;
+  if (location_.country) q += " " + location_.country;
+  re.href = "https://www.google.com/search?q=" + encodeURIComponent(q);
+  reTxt.textContent = q;
+
+  // Savings panel
+  const parsedSaved = Number(saved);
+  const savedNum = Number.isFinite(parsedSaved) ? Math.max(0, parsedSaved) : 0;
+  updateSavingsPanel(item, savedNum);
+
+  document.getElementById("ov").classList.add("show");
+  document.getElementById("scanBtn").style.display = "none";
+  document.getElementById("ov").scrollTop = 0;
+}
+
+function setCard(id, val) {
+  const card = document.getElementById(id + "Card");
+  const text = document.getElementById(id);
+  if (val && val.trim()) {
+    text.textContent = val;
+    card.classList.add("visible");
+  } else {
+    card.classList.remove("visible");
+  }
+}
+
+function hide() {
+  document.getElementById("ov").classList.remove("show");
+  document.getElementById("scanBtn").style.display = "";
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") hide(); });
+
+const CARBON_PRICE = 50;
+function updateSavingsPanel(item, co2Saved) {
+  const moneyPerItem = (co2Saved / 1000) * CARBON_PRICE;
+  const saved100 = co2Saved * 100;
+  const saved1000 = co2Saved * 1000;
+  const money100 = (saved100 / 1000) * CARBON_PRICE;
+  const money1000 = (saved1000 / 1000) * CARBON_PRICE;
+
+  document.getElementById("spCo2").textContent = co2Saved.toFixed(3) + " kg";
+  document.getElementById("spMoney").textContent = "$" + formatMoney(moneyPerItem);
+  document.getElementById("spMoneyNote").textContent = "Illustrative at $" + CARBON_PRICE + "/tonne CO₂e";
+  document.getElementById("sp1yr").textContent = "$" + formatMoney(money100);
+  document.getElementById("sp1yrNote").textContent = saved100.toFixed(2) + " kg CO₂e · 100 items";
+  document.getElementById("sp10yr").textContent = "$" + formatMoney(money1000);
+  document.getElementById("sp10yrNote").textContent = saved1000.toFixed(2) + " kg CO₂e · 1,000 items";
+  document.getElementById("spFact").textContent =
+    "Scanned: " + item + ". Educational estimate only—not a certified or tradable carbon credit.";
+}
+
+function formatMoney(v) {
+  if (v < 0.01) return v.toFixed(4);
+  if (v < 1) return v.toFixed(3);
+  return v.toFixed(2);
+}
+function formatBigMoney(v) {
+  if (v >= 1e12) return (v / 1e12).toFixed(1) + "T";
+  if (v >= 1e9) return (v / 1e9).toFixed(1) + "B";
+  if (v >= 1e6) return (v / 1e6).toFixed(1) + "M";
+  if (v >= 1e3) return (v / 1e3).toFixed(1) + "K";
+  return v.toFixed(0);
+}
+function formatBigTons(mt) {
+  if (mt >= 1000) return (mt / 1000).toFixed(1) + "B tons";
+  if (mt >= 1) return mt.toFixed(1) + "M tons";
+  return (mt * 1000).toFixed(0) + "K tons";
+}
+</script>
+</body>
+</html>
